@@ -1,0 +1,52 @@
+services:
+  app:
+    image: copysiper/crowdfunded:latest
+    container_name: crowdfunded-app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgres://postgres:postgres@db:5432/crowdfunded
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env.local
+    restart: unless-stopped
+    networks:
+      - crowdfunded-network
+
+  db:
+    image: postgres:17.4-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=crowdfunded
+    volumes:
+      - postgres-data-new:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - crowdfunded-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 5
+
+  watchtower:
+    image: containrrr/watchtower
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: --interval 300 crowdfunded-app
+    restart: unless-stopped
+    networks:
+      - crowdfunded-network
+
+volumes:
+  postgres-data-new:
+
+networks:
+  crowdfunded-network:
+    driver: bridge

@@ -36,6 +36,15 @@ services:
       timeout: 3s
       retries: 5
 
+  watchtower:
+    image: containrrr/watchtower
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: --interval 300 crowdfunded-app
+    restart: unless-stopped
+    networks:
+      - crowdfunded-network
+
 volumes:
   postgres-data-new:
 
